@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:QrCodeRepairTool"
         mc:Ignorable="d"
-        Title="QR Code Repair Tool v17.2 (光标优化)" Height="950" Width="2200" WindowStartupLocation="CenterScreen"
+        Title="QR Code Repair Tool v2.1 (光标优化)" Height="950" Width="2200" WindowStartupLocation="CenterScreen"
         Loaded="Window_Loaded">
     <Grid Margin="10">
         <Grid.RowDefinitions>
@@ -18,19 +18,31 @@
 
         <Grid Grid.Row="0" Margin="5">
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="2*"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
-            <GroupBox Header="使用流程" Grid.Column="0" Margin="0,0,5,0" Padding="5" BorderBrush="DodgerBlue" VerticalAlignment="Stretch">
-                <TextBlock Text="第一步：选择QR版本 -> 第二步：加载图片 -> 第三步：精准定位角点 -> 第四步：(可选)自动绘制固定图案 -> 第五步：人工修改并保存"
+            <GroupBox Header="辅助网格" Grid.Column="0" Margin="0,0,5,0" Padding="5" BorderBrush="Green" VerticalAlignment="Stretch">
+                <StackPanel VerticalAlignment="Center">
+                    <CheckBox x:Name="ShowTrialGridCheckBox" Content="显示辅助网格" Checked="ShowTrialGrid_CheckedChanged" Unchecked="ShowTrialGrid_CheckedChanged"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                        <TextBlock Text="猜测QR版本:" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                        <ComboBox x:Name="TrialVersionComboBox" Width="60" SelectionChanged="TrialVersionComboBox_SelectionChanged"/>
+                        <TextBlock x:Name="TrialGridSizeTextBlock" VerticalAlignment="Center" FontWeight="Bold" Foreground="Green" Margin="5,0,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+            </GroupBox>
+
+            <GroupBox Header="使用流程" Grid.Column="1" Margin="0,0,5,0" Padding="5" BorderBrush="DodgerBlue" VerticalAlignment="Stretch">
+                <TextBlock Text="第一步：加载图片 -> 第二步：确认QR版本 -> 第三步：精准定位角点 -> 第四步：(可选)自动绘制固定图案 -> 第五步：人工修改并保存"
                            TextWrapping="Wrap" FontSize="14" Foreground="DarkSlateGray" VerticalAlignment="Center"/>
             </GroupBox>
 
-            <GroupBox Header="标准化控制" Grid.Column="1" Margin="5,0" Padding="5">
+            <GroupBox Header="标准化控制" Grid.Column="2" Margin="5,0" Padding="5">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="判定閾值 (%):" VerticalAlignment="Center"/>
+                    <TextBlock Text="判定阈值 (%):" VerticalAlignment="Center"/>
                     <TextBlock Text="{Binding ElementName=ThresholdSlider, Path=Value, StringFormat={}{0:F0}%}" 
                                VerticalAlignment="Center" FontWeight="Bold" Width="40" TextAlignment="Center"/>
                     <Slider x:Name="ThresholdSlider" Minimum="10" Maximum="90" Value="45" Width="200" Margin="5,0"
@@ -38,7 +50,7 @@
                 </StackPanel>
             </GroupBox>
 
-            <GroupBox Header="自动绘制固定图案" Grid.Column="2" Margin="5,0,0,0" Padding="5">
+            <GroupBox Header="自动绘制固定图案" Grid.Column="3" Margin="5,0,0,0" Padding="5">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Content="绘制定位符" Padding="10,5" Margin="5" Click="DrawPositionPatterns_Click"/>
                     <Button Content="绘制分隔符" Padding="10,5" Margin="5" Click="DrawSeparators_Click"/>
@@ -49,22 +61,22 @@
         </Grid>
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="5" HorizontalAlignment="Center">
-            <Button Content="加載圖片" Padding="10,5" Margin="5" Click="LoadImage_Click"/>
-            <Button Content="加載項目" Padding="10,5" Margin="5" Background="#d4edda" Click="LoadProject_Click"/>
-            <Button Content="保存項目" Padding="10,5" Margin="5" Background="#cce5ff" Click="SaveProject_Click"/>
-            <TextBlock Text="QR 版本:" VerticalAlignment="Center" Margin="20,0,5,0"/>
-            <ComboBox x:Name="VersionComboBox" Width="60" SelectionChanged="VersionComboBox_SelectionChanged"/>
-            <TextBlock Text=" -> 格子數:" VerticalAlignment="Center" Margin="10,0,5,0"/>
+            <Button Content="加载图片" Padding="10,5" Margin="5" Click="LoadImage_Click"/>
+            <Button Content="加载项目" Padding="10,5" Margin="5" Background="#d4edda" Click="LoadProject_Click"/>
+            <Button Content="保存项目" Padding="10,5" Margin="5" Background="#cce5ff" Click="SaveProject_Click"/>
+            <TextBlock Text="确认QR 版本:" VerticalAlignment="Center" Margin="10,0,5,0"/>
+            <ComboBox x:Name="VersionComboBox" Width="60" SelectionChanged="VersionComboBox_SelectionChanged" Height="23"/>
+            <TextBlock Text=" -> 格子数量:" VerticalAlignment="Center" Margin="10,0,5,0"/>
             <TextBlock x:Name="GridSizeTextBlock" VerticalAlignment="Center" FontWeight="Bold" Foreground="Blue"/>
-            <Button Content="&lt;- 左轉" Padding="10,5" Margin="20,0,5,0" Click="RotateLeft_Click"/>
-            <Button Content="右轉 -&gt;" Padding="10,5" Margin="5,0,5,0" Click="RotateRight_Click"/>
+            <Button Content="&lt;- 左转" Padding="10,5" Margin="20,0,5,0" Click="RotateLeft_Click"/>
+            <Button Content="右转 -&gt;" Padding="10,5" Margin="5,0,5,0" Click="RotateRight_Click"/>
         </StackPanel>
 
         <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
             <WrapPanel HorizontalAlignment="Center">
 
                 <StackPanel Margin="10">
-                    <TextBlock Text="精修面板 (可直接編輯)" HorizontalAlignment="Center" Margin="0,0,0,5"/>
+                    <TextBlock Text="精修面板 (可直接编辑)" HorizontalAlignment="Center" Margin="0,0,0,5"/>
                     <Border BorderBrush="Gray" BorderThickness="1">
                         <Canvas x:Name="EnhancedCanvas" Width="700" Height="700" Background="DarkGray"
                                 MouseLeftButtonDown="EditorPanel_MouseLeftButtonDown"
@@ -75,7 +87,7 @@
                 </StackPanel>
 
                 <StackPanel Margin="10">
-                    <TextBlock x:Name="OriginalPanelLabel" Text="原始 / 彩色矯正圖" HorizontalAlignment="Center" Margin="0,0,0,5"/>
+                    <TextBlock x:Name="OriginalPanelLabel" Text="原始 / 彩色矫正图" HorizontalAlignment="Center" Margin="0,0,0,5"/>
                     <Border BorderBrush="Gray" BorderThickness="1" Width="700" Height="700">
                         <Grid>
                             <Image x:Name="OriginalPanelImage" Stretch="Fill"/>
@@ -85,15 +97,14 @@
                         </Grid>
                     </Border>
                 </StackPanel>
-
                 <StackPanel Margin="10">
-                    <TextBlock Text="最終結果 (可直接編輯)" HorizontalAlignment="Center" Margin="0,0,0,5"/>
+                    <TextBlock Text="最终结果(可直接编辑)" HorizontalAlignment="Center" Margin="0,0,0,5"/>
                     <Border BorderBrush="Gray" BorderThickness="1">
                         <Canvas x:Name="StandardizedCanvas" Width="700" Height="700" Background="#333333"
-                                MouseLeftButtonDown="EditorPanel_MouseLeftButtonDown"
-                                MouseRightButtonDown="EditorPanel_MouseRightButtonDown"
-                                MouseMove="Panel_MouseMove"
-                                MouseLeave="Panel_MouseLeave"/>
+                MouseLeftButtonDown="EditorPanel_MouseLeftButtonDown"
+                MouseRightButtonDown="EditorPanel_MouseRightButtonDown"
+                MouseMove="Panel_MouseMove"
+                MouseLeave="Panel_MouseLeave"/>
                     </Border>
                 </StackPanel>
 
@@ -102,16 +113,16 @@
 
         <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
             <Button Content="精准定位角点" FontWeight="Bold" Padding="10,5" Margin="5" Click="SelectCorners_Click"/>
-            <Button Content="撤銷 (Ctrl+Z)" Padding="10,5" Margin="5" Click="Undo_Click"/>
+            <Button Content="撤销 (Ctrl+Z)" Padding="10,5" Margin="5" Click="Undo_Click"/>
             <Button Content="重做 (Ctrl+Y)" Padding="10,5" Margin="5" Click="Redo_Click"/>
-            <Button Content="保存彩色圖" Padding="10,5" Margin="5" Click="SaveCorrectedColorImage_Click"/>
-            <Button Content="保存精修圖" Padding="10,5" Margin="5" Click="SaveEnhancedImage_Click"/>
-            <Button Content="保存最終結果" FontWeight="Bold" Padding="10,5" Margin="5" Click="SaveStandardizedImage_Click"/>
+            <Button Content="保存彩色图" Padding="10,5" Margin="5" Click="SaveCorrectedColorImage_Click"/>
+            <Button Content="保存精修图" Padding="10,5" Margin="5" Click="SaveEnhancedImage_Click"/>
+            <Button Content="保存最终结果" FontWeight="Bold" Padding="10,5" Margin="5" Click="SaveStandardizedImage_Click"/>
         </StackPanel>
 
         <StatusBar Grid.Row="4" Margin="0,10,0,0">
             <StatusBarItem>
-                <TextBlock x:Name="StatusTextBlock" Text="歡迎使用！請先加載圖片或项目。"/>
+                <TextBlock x:Name="StatusTextBlock" Text="欢迎使用！请先加载图片或项目。"/>
             </StatusBarItem>
         </StatusBar>
     </Grid>

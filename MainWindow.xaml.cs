@@ -44,8 +44,17 @@ namespace QrCodeRepairTool
 
         private void InitializeUI()
         {
-            for (int i = 1; i <= 40; i++) VersionComboBox.Items.Add(i);
+            for (int i = 1; i <= 40; i++)
+            {
+                VersionComboBox.Items.Add(i);
+                TrialVersionComboBox.Items.Add(i); // [新增] 填充探测版本的下拉框
+            }
             VersionComboBox.SelectedIndex = 2;
+            TrialVersionComboBox.SelectedIndex = 2; // [新增] 默认为版本3
+
+            // [新增] 初始时禁用探测网格功能
+            ShowTrialGridCheckBox.IsEnabled = false;
+            TrialVersionComboBox.IsEnabled = false;
 
             // 预创建光标
             CreateCursorCrosshairs();
@@ -54,6 +63,7 @@ namespace QrCodeRepairTool
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
             UpdateGridSizeDisplay();
+            UpdateTrialGridSizeDisplay(); // [新增] 更新探测网格的尺寸显示
         }
 
         private void SetupHotKeys()
@@ -147,7 +157,7 @@ namespace QrCodeRepairTool
         {
             Mat? imageToShow = _correctedImage ?? _originalImage;
             OriginalPanelImage.Source = CvHelpers.MatToBitmapSource(imageToShow);
-            OriginalPanelLabel.Text = _correctedImage != null ? "矯正後的彩色圖" : "原始圖像預覽";
+            OriginalPanelLabel.Text = _correctedImage != null ? "修正后的图片" : "原始图片预览";
         }
 
         private void UpdateEnhancedPanel()
@@ -204,7 +214,13 @@ namespace QrCodeRepairTool
             _redoStack.Clear();
             StatusTextBlock.Text = status;
             VersionComboBox.IsEnabled = true;
-            UpdateAllPanels();
+
+            // [修改] 禁用并重置辅助网格功能
+            ShowTrialGridCheckBox.IsEnabled = false;
+            TrialVersionComboBox.IsEnabled = false;
+
+            UpdateAllPanels(); // 更新面板会清除图像
+            DrawTrialGrid();   // 调用绘制方法来清除残留的网格线
         }
 
         private void UpdateGridSizeDisplay()
@@ -214,6 +230,92 @@ namespace QrCodeRepairTool
             int gridSize = 21 + (version - 1) * 4;
             GridSizeTextBlock.Text = $"{gridSize} x {gridSize}";
         }
+        #endregion
+
+        #region --- [新增] 辅助网格逻辑 ---
+
+        private void ShowTrialGrid_CheckedChanged(object sender, RoutedEventArgs e)
+        {
+            if (this.IsLoaded)
+            {
+                DrawTrialGrid();
+            }
+        }
+
+        private void TrialVersionComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (this.IsLoaded)
+            {
+                UpdateTrialGridSizeDisplay();
+                DrawTrialGrid();
+            }
+        }
+
+        private void UpdateTrialGridSizeDisplay()
+        {
+            if (TrialVersionComboBox.SelectedItem == null) return;
+            int version = (int)TrialVersionComboBox.SelectedItem;
+            int gridSize = 21 + (version - 1) * 4;
+            TrialGridSizeTextBlock.Text = $"{gridSize} x {gridSize}";
+        }
+
+        private void DrawTrialGrid()
+        {
+            // 步骤1：清除之前绘制的辅助网格线
+            for (int i = OriginalCanvasOverlay.Children.Count - 1; i >= 0; i--)
+            {
+                if (OriginalCanvasOverlay.Children[i] is Line line && "trial_grid_line".Equals(line.Tag))
+                {
+                    OriginalCanvasOverlay.Children.RemoveAt(i);
+                }
+            }
+
+            // 步骤2：如果复选框未选中或没有校正图，则直接返回
+            if (ShowTrialGridCheckBox.IsChecked != true || _correctedImage == null)
+            {
+                return;
+            }
+
+            if (TrialVersionComboBox.SelectedItem == null || OriginalCanvasOverlay.ActualWidth <= 0) return;
+
+            int version = (int)TrialVersionComboBox.SelectedItem;
+            int gridSize = 21 + (version - 1) * 4;
+            if (gridSize <= 0) return;
+
+            // 这里已经正确使用了 ActualWidth 和 ActualHeight
+            var xCoords = CalculateGridCoords(OriginalCanvasOverlay.ActualWidth, gridSize);
+            var yCoords = CalculateGridCoords(OriginalCanvasOverlay.ActualHeight, gridSize);
+
+            // 步骤3：绘制新的绿色虚线网格
+            for (int i = 1; i < gridSize; i++)
+            {
+                var vertLine = new Line
+                {
+                    X1 = xCoords[i],
+                    Y1 = 0,
+                    X2 = xCoords[i],
+                    Y2 = OriginalCanvasOverlay.ActualHeight, // [已修正] 使用 ActualHeight 获取实际渲染高度
+                    Stroke = Brushes.LawnGreen, // 绿色
+                    StrokeThickness = 1,
+                    StrokeDashArray = new DoubleCollection { 4, 2 }, // 虚线
+                    Tag = "trial_grid_line" // 设置Tag，方便清除
+                };
+                var horzLine = new Line
+                {
+                    X1 = 0,
+                    Y1 = yCoords[i],
+                    X2 = OriginalCanvasOverlay.ActualWidth, // [已修正] 使用 ActualWidth 获取实际渲染宽度
+                    Y2 = yCoords[i],
+                    Stroke = Brushes.LawnGreen, // 绿色
+                    StrokeThickness = 1,
+                    StrokeDashArray = new DoubleCollection { 4, 2 }, // 虚线
+                    Tag = "trial_grid_line" // 设置Tag，方便清除
+                };
+                OriginalCanvasOverlay.Children.Add(vertLine);
+                OriginalCanvasOverlay.Children.Add(horzLine);
+            }
+        }
+
         #endregion
 
         #region --- 鼠标同步逻辑 ---
@@ -227,8 +329,8 @@ namespace QrCodeRepairTool
                 var lines = new List<Line>();
                 var vertOutline = new Line { Stroke = Brushes.Black, StrokeThickness = 3, Opacity = 0.5, Visibility = Visibility.Collapsed, Tag = "cursor" };
                 var horzOutline = new Line { Stroke = Brushes.Black, StrokeThickness = 3, Opacity = 0.5, Visibility = Visibility.Collapsed, Tag = "cursor" };
-                var vertLine = new Line { Stroke = Brushes.Cyan, StrokeThickness = 1, Visibility = Visibility.Collapsed, Tag = "cursor" };
-                var horzLine = new Line { Stroke = Brushes.Cyan, StrokeThickness = 1, Visibility = Visibility.Collapsed, Tag = "cursor" };
+                var vertLine = new Line { Stroke = Brushes.Yellow, StrokeThickness = 3, Visibility = Visibility.Collapsed, Tag = "cursor" };
+                var horzLine = new Line { Stroke = Brushes.Yellow, StrokeThickness = 3, Visibility = Visibility.Collapsed, Tag = "cursor" };
                 canvas.Children.Add(vertOutline);
                 canvas.Children.Add(horzOutline);
                 canvas.Children.Add(vertLine);
@@ -299,7 +401,7 @@ namespace QrCodeRepairTool
             if (openFileDialog.ShowDialog() == true)
             {
                 _originalImage = new Mat(openFileDialog.FileName);
-                ResetAndRefresh("提示: 圖片已加載。");
+                ResetAndRefresh("提示: 图片已加载。");
             }
         }
 
@@ -317,7 +419,7 @@ namespace QrCodeRepairTool
         {
             if (_originalImage == null) return;
             Cv2.Rotate(_originalImage, _originalImage, flag);
-            ResetAndRefresh("提示: 圖片已旋轉。");
+            ResetAndRefresh("提示: 图片已旋转。");
         }
 
         private void SelectCorners_Click(object sender, RoutedEventArgs e)
@@ -325,7 +427,7 @@ namespace QrCodeRepairTool
             if (_originalImage == null) return;
             VersionComboBox.IsEnabled = true;
             _cornerPoints.Clear();
-            string windowName = "全屏定位 | 左鍵選點 | 右鍵撤銷 | Enter確認 | Esc退出";
+            string windowName = "全屏定位 | 左键选点 | 右键撤销 | Enter确认 | Esc退出";
             Cv2.NamedWindow(windowName, WindowFlags.Normal);
             Cv2.SetWindowProperty(windowName, WindowPropertyFlags.Fullscreen, 1);
             MouseCallback callback = (ev, x, y, flags, userdata) =>
@@ -340,10 +442,23 @@ namespace QrCodeRepairTool
                 for (int i = 0; i < _cornerPoints.Count; i++)
                 {
                     var point = (OpenCvSharp.Point)_cornerPoints[i];
-                    int crossSize = 8; int thickness = 1;
-                    Cv2.Line(display, new OpenCvSharp.Point(point.X - crossSize, point.Y), new OpenCvSharp.Point(point.X + crossSize, point.Y), Scalar.Red, thickness);
-                    Cv2.Line(display, new OpenCvSharp.Point(point.X, point.Y - crossSize), new OpenCvSharp.Point(point.X, point.Y + crossSize), Scalar.Red, thickness);
-                    Cv2.Circle(display, point, 2, Scalar.Lime, -1);
+                    int crossSize = 5;  // 十字星的总半径
+                    int thickness = 1;
+                    int gapSize = 1;    // 中间空心区域的半径，您可以根据喜好调整这个值
+
+                    // --- 用下面四行代码替换原来的两行 Cv2.Line ---
+                    // 上半部分竖线
+                    Cv2.Line(display, new OpenCvSharp.Point(point.X, point.Y - crossSize), new OpenCvSharp.Point(point.X, point.Y - gapSize), Scalar.Red, thickness);
+                    // 下半部分竖线
+                    Cv2.Line(display, new OpenCvSharp.Point(point.X, point.Y + gapSize), new OpenCvSharp.Point(point.X, point.Y + crossSize), Scalar.Red, thickness);
+                    // 左半部分横线
+                    Cv2.Line(display, new OpenCvSharp.Point(point.X - crossSize, point.Y), new OpenCvSharp.Point(point.X - gapSize, point.Y), Scalar.Red, thickness);
+                    // 右半部分横线
+                    Cv2.Line(display, new OpenCvSharp.Point(point.X + gapSize, point.Y), new OpenCvSharp.Point(point.X + crossSize, point.Y), Scalar.Red, thickness);
+
+                    // 这行代码在中心画了一个很小的绿色圆点，起到定位作用。如果您不想要它，可以注释掉或删除这一行。
+                    //Cv2.Circle(display, point, 2, Scalar.Lime, -1);
+
                     Cv2.PutText(display, (i + 1).ToString(), new OpenCvSharp.Point(point.X + 10, point.Y - 10), HersheyFonts.HersheySimplex, 0.8, Scalar.Lime, 2);
                 }
                 Cv2.PutText(display, $"Point 4 Corner ({_cornerPoints.Count}/4)", new OpenCvSharp.Point(20, 40), HersheyFonts.HersheySimplex, 1, Scalar.Lime, 2);
@@ -363,8 +478,16 @@ namespace QrCodeRepairTool
                     _enhancedImage = EnhanceQrCode(_correctedImage);
                     if (_enhancedImage != null) _historyStack.Push(_enhancedImage.Clone());
                     UpdateAllPanels();
-                    StatusTextBlock.Text = "矯正與增強完成！";
+                    StatusTextBlock.Text = "修正增强完成！";
                     VersionComboBox.IsEnabled = false;
+
+                    // [修改] 启用辅助网格功能并绘制初始网格
+
+                    ShowTrialGridCheckBox.IsEnabled = true;
+                    TrialVersionComboBox.IsEnabled = true;
+                    ShowTrialGridCheckBox.IsChecked = true;
+                    DrawTrialGrid();
+
                     break;
                 }
                 Thread.Sleep(30);
@@ -408,7 +531,7 @@ namespace QrCodeRepairTool
             _redoStack.Push(_historyStack.Pop());
             _enhancedImage = _historyStack.Peek().Clone();
             UpdateAllPanels();
-            StatusTextBlock.Text = "提示: 已撤銷。";
+            StatusTextBlock.Text = "提示: 已撤销。";
         }
 
         private void Redo_Click(object sender, RoutedEventArgs e)
@@ -422,14 +545,14 @@ namespace QrCodeRepairTool
 
         private void SaveImage(Mat? image, string title)
         {
-            if (image == null || image.Empty()) { MessageBox.Show("沒有可保存的圖片。"); return; }
+            if (image == null || image.Empty()) { MessageBox.Show("沒有可保存的图片。"); return; }
             SaveFileDialog sfd = new SaveFileDialog { Filter = "PNG Image|*.png", Title = title };
-            if (sfd.ShowDialog() == true) { image.SaveImage(sfd.FileName); MessageBox.Show($"圖片已保存到:\n{sfd.FileName}"); }
+            if (sfd.ShowDialog() == true) { image.SaveImage(sfd.FileName); MessageBox.Show($"图片已保存到:\n{sfd.FileName}"); }
         }
 
-        private void SaveCorrectedColorImage_Click(object sender, RoutedEventArgs e) => SaveImage(_correctedImage, "保存彩色圖");
-        private void SaveEnhancedImage_Click(object sender, RoutedEventArgs e) => SaveImage(_enhancedImage, "保存精修圖");
-        private void SaveStandardizedImage_Click(object sender, RoutedEventArgs e) => SaveImage(_standardizedImage, "保存最終結果");
+        private void SaveCorrectedColorImage_Click(object sender, RoutedEventArgs e) => SaveImage(_correctedImage, "保存彩色图");
+        private void SaveEnhancedImage_Click(object sender, RoutedEventArgs e) => SaveImage(_enhancedImage, "保存精修图");
+        private void SaveStandardizedImage_Click(object sender, RoutedEventArgs e) => SaveImage(_standardizedImage, "保存最终结果");
 
         private void SaveProject_Click(object sender, RoutedEventArgs e)
         {
