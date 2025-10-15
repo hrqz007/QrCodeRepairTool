@@ -532,7 +532,6 @@ namespace QrCodeRepairTool
             UpdateAllPanels();
             StatusTextBlock.Text = "已自动绘制对齐符。";
         }
-
-        #endregion
+        #endregion ///////ssssssss
     }
 }
